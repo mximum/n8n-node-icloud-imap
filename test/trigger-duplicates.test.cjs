@@ -171,7 +171,7 @@ test('optional diagnostics identify the listener without exposing account creden
   client.arrive(3); await until(() => ctx.emitted.length === 1);
   client.arrive(4); await until(() => ctx.emitted.length === 2);
   const info = ctx.emitted[0][0][0].json.triggerInfo;
-  assert.equal(info.version,'0.3.3'); assert.equal(info.workflowId,'w1'); assert.equal(info.nodeId,'n1');
+  assert.equal(info.version,require('../package.json').version); assert.equal(info.workflowId,'w1'); assert.equal(info.nodeId,'n1');
   assert.equal(info.processId,process.pid); assert.equal(info.mode,'production');
   assert.match(info.sessionId,/^[a-f0-9-]{36}$/);
   assert.deepEqual(ctx.emitted[1][0][0].json.triggerInfo, info);

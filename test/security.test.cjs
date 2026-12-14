@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(process.env.ICLOUD_TEST_RUNTIME_ROOT || path.join(__dirname, '../dist'));
-const { parseMail, parseAddresses, MimeParseError } = require(path.join(root, 'nodes/ICloudMail/native/mime'));
+const { parseMail, parseAddresses, MimeParseError, quotedPrintable } = require(path.join(root, 'nodes/ICloudMail/native/mime'));
 const { ImapClient } = require(path.join(root, 'nodes/ICloudMail/native/client'));
 const { responseCode } = require(path.join(root, 'nodes/ICloudMail/native/wire'));
 
@@ -22,6 +22,26 @@ test('hostile header/line inputs complete in a bounded process, with a valid mai
     { encoding: 'utf8', timeout: 2000, maxBuffer: 32 * 1024 });
   assert.equal(result.error, undefined, String(result.error));
   assert.equal(result.status, 0, result.stderr);
+});
+
+test('a 16 MiB quoted-printable body decodes under a 96 MiB V8 old-space limit', () => {
+  const result = spawnSync(process.execPath, ['--max-old-space-size=96', path.join(__dirname, 'fixtures/security-probe.cjs'), root, 'quoted-printable'],
+    { encoding: 'utf8', timeout: 5000, maxBuffer: 32 * 1024 });
+  assert.equal(result.error, undefined, String(result.error));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).inputBytes, 16 * 1024 * 1024);
+});
+
+test('quoted-printable handles soft breaks, mixed hex case, Q-headers and malformed bytes without modifying input', () => {
+  for (const [source, decoded, header] of [
+    ['', ''], ['a_b=5F', 'a_b_'], ['a_b=5F', 'a b_', true], ['=00=fF=3d', '\x00\xff='],
+    ['=\r\n=\n', ''], ['x=4=\r\n1=42=\ny', 'xABy'], ['=Xz=\r_A=4', '=Xz=\r_A=4'],
+    ['\xff=5f==', '\xff_=='], ['=c3=BC=5F_', '\xc3\xbc_ ', true],
+  ]) {
+    const raw = Buffer.from(source, 'latin1');
+    assert.deepEqual(quotedPrintable(raw, header), Buffer.from(decoded, 'latin1'));
+    assert.equal(raw.toString('latin1'), source);
+  }
 });
 
 test('MIME part budget is applied before allocating the next child view', () => {

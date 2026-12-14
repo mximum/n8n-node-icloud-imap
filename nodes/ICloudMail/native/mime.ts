@@ -32,14 +32,40 @@ export function decodeText(bytes: Buffer, charset = 'utf-8', warnings: string[] 
   }
 }
 
+function hexDigit(byte: number): number {
+  if (byte >= 48 && byte <= 57) return byte - 48;
+  const lower = byte | 32;
+  return lower >= 97 && lower <= 102 ? lower - 87 : -1;
+}
+
 export function quotedPrintable(bytes: Buffer, header = false): Buffer {
-  const text = bytes.toString('latin1').replace(/=\r?\n/g, ''); const result: number[] = [];
-  for (let index = 0; index < text.length; index++) {
-    if (text[index] === '=' && /^[0-9a-f]{2}$/i.test(text.slice(index + 1, index + 3))) {
-      result.push(parseInt(text.slice(index + 1, index + 3), 16)); index += 2;
-    } else result.push(header && text[index] === '_' ? 32 : text.charCodeAt(index));
+  // Remove soft line breaks before interpreting hex pairs, even for broken
+  // encoders that wrap inside an escape. The input may be shared with other MIME parts.
+  const buffer = Buffer.alloc(bytes.length);
+  let length = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] === 61) {
+      if (bytes[i + 1] === 10) { i++; continue; }
+      if (bytes[i + 1] === 13 && bytes[i + 2] === 10) { i += 2; continue; }
+    }
+    buffer[length++] = bytes[i];
   }
-  return Buffer.from(result);
+  // Decoding never expands the input. Reuse the same buffer for the output.
+  let written = 0;
+  for (let i = 0; i < length; i++) {
+    const byte = buffer[i];
+    if (byte === 61 && i + 2 < length) {
+      const high = hexDigit(buffer[i + 1]);
+      const low = hexDigit(buffer[i + 2]);
+      if (high >= 0 && low >= 0) {
+        buffer[written++] = (high << 4) | low;
+        i += 2;
+        continue;
+      }
+    }
+    buffer[written++] = header && byte === 95 ? 32 : byte;
+  }
+  return buffer.subarray(0, written);
 }
 
 export function decodeHeader(text: string, warnings: string[] = []): string {

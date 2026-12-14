@@ -176,9 +176,14 @@ export async function readMessage(
   if (options.downloadAttachments && parsed.attachments.length) {
     output.binary = {};
     for (const [index, attachment] of parsed.attachments.entries()) {
-      output.binary[`attachment_${index}`] = await context.helpers.prepareBinaryData(
-        attachment.content, attachment.filename ?? `attachment_${index}`, attachment.contentType,
-      );
+      try {
+        output.binary[`attachment_${index}`] = await context.helpers.prepareBinaryData(
+          attachment.content, attachment.filename ?? `attachment_${index}`, attachment.contentType,
+        );
+      } catch (error) {
+        // A storage backend can also report ECONNRESET. It is not an IMAP disconnect.
+        throw new Error(`Could not store attachment: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+      }
     }
   }
   return output;

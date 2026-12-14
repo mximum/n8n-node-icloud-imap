@@ -4,9 +4,18 @@ const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const root = path.resolve(process.argv[2]);
 const mode = process.argv[3];
-const { parseMail } = require(path.join(root, 'nodes/ICloudMail/native/mime.js'));
+const { parseMail, quotedPrintable } = require(path.join(root, 'nodes/ICloudMail/native/mime.js'));
 
 async function main() {
+  if (mode === 'quoted-printable') {
+    const raw = Buffer.alloc(16 * 1024 * 1024, 97);
+    raw.write('=41=\r\n=42', raw.length - 9, 'ascii');
+    const result = quotedPrintable(raw);
+    assert.equal(result.length, raw.length - 7);
+    assert.equal(result.subarray(-3).toString('ascii'), 'aAB');
+    assert.equal(result[0], 97);
+    return { mode, inputBytes: raw.length, outputBytes: result.length };
+  }
   if (mode === 'control') {
     const parsed = await parseMail(Buffer.from('Subject: =?UTF-8?Q?Gr=C3=BC=C3=9Fe?=\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHello'));
     assert.equal(parsed.subject, 'Grüße'); assert.equal(parsed.text, 'Hello');

@@ -1,5 +1,7 @@
 # iCloud Mail für n8n
 
+**Deutsch** · [English](README.en.md) · [Release Notes 0.3.4](RELEASE-NOTES-0.3.4.md)
+
 E-Mails aus iCloud lesen, nach passenden Nachrichten suchen, in vorhandene Ordner verschieben und Workflows bei neuen Nachrichten starten.
 
 **Zwei Nodes · IMAP über TLS · keine zusätzlichen Laufzeit-Abhängigkeiten · MIT**
@@ -40,7 +42,7 @@ Unterstützt werden alle äußeren Nachrichtenheader, Text und HTML, Anhangsmeta
 - iCloud Mail und ein [app-spezifisches Passwort](https://support.apple.com/en-us/102654).
 - Ausgehende TLS-Verbindungen zu `imap.mail.me.com:993`. Host, Port und TLS sind im Node festgelegt.
 
-Das Paket wird gegen `n8n-workflow` 2.16.0 gebaut. Die Tests verwenden lokale IMAP-Testserver; sie ersetzen keinen Integrationstest mit der eigenen n8n-Instanz und iCloud.
+Ab Paketversion 0.3.4 prüft der Build beide Schnittstellen von `n8n-workflow` in den Versionen 2.50.10 und 3.5.3. Diese Pakete werden ausschließlich bei der Entwicklung benötigt. Die Typprüfungen und lokalen IMAP-Tests decken keinen vollständigen Betrieb mit n8n und iCloud ab.
 
 ## Installation
 
@@ -51,7 +53,7 @@ Der npm-Paketname lautet **`n8n-nodes-icloud-imap`**. Der GitHub-Repositoryname 
 Sobald eine Version auf npm freigegeben ist:
 
 1. In n8n als Owner oder Admin **Settings → Community Nodes → Install** öffnen.
-2. `n8n-nodes-icloud-imap` oder eine konkrete veröffentlichte Version wie `n8n-nodes-icloud-imap@0.3.3` eintragen.
+2. `n8n-nodes-icloud-imap` eingeben. Um eine bestimmte Version zu installieren, die auf [npm](https://www.npmjs.com/package/n8n-nodes-icloud-imap) verfügbare Versionsnummer mit `@` anhängen.
 3. Den Hinweis zu unverifiziertem Code bestätigen und installieren.
 4. Einen Node **iCloud Mail** oder **iCloud Mail Trigger** zum Workflow hinzufügen.
 
@@ -98,6 +100,12 @@ Nach dem Trigger kann ein IF- oder Switch-Node eine eigene Regel prüfen. Der na
 Diese Expressions gelten, solange die vorherigen Schritte die Mailfelder weiterreichen. UID und UIDVALIDITY müssen aus derselben Nachricht stammen. Bei einer geänderten UIDVALIDITY bricht die Verschiebung ab, damit eine wiederverwendete UID nicht die falsche Mail trifft.
 
 Eine Verschiebung verwendet `UID MOVE` oder, mit UIDPLUS, `UID COPY` und ein auf die betroffene UID begrenztes Löschen. Ohne passende Serverunterstützung wird sie abgelehnt. Es werden keine Ordner automatisch erstellt. Nach einem Verbindungsabbruch während eines Moves zuerst Quelle und Ziel prüfen: Der Server könnte ihn bereits ausgeführt haben. Moves werden nicht automatisch wiederholt.
+
+### Was passiert bei einem Verbindungsabbruch?
+
+Seit 0.3.4 versuchen **List Mailboxes**, **Get Message** und **Get Many Messages** bei einem vorübergehenden Verbindungsfehler nach einer Sekunde einmal pro Eingangselement, die Verbindung neu aufzubauen. Sobald eine Trefferliste vorliegt, setzt **Get Many** bei der ersten unvollständig gelesenen UID fort. Bereits ausgegebene Mails und ihre Binärdaten bleiben erhalten. Ändert sich die UIDVALIDITY, bricht der Node ab.
+
+**Move Message** und Lesevorgänge mit **Mark as Read** haben keinen automatischen zweiten Versuch. Auch bei einer abgelehnten Anmeldung, einem ungültigen Zertifikat, einem Parserfehler oder einem Fehler im Anhangsspeicher greift die Wiederholung nicht. Die separate n8n-Einstellung **Retry On Fail** kann eine ganze Aktion erneut ausführen. Lass sie bei schreibenden Aktionen aus, wenn du doppelte Änderungen vermeiden willst.
 
 ## Ausgabe und Grenzen
 
@@ -147,6 +155,8 @@ flowchart LR
 
 Nach Verbindungsverlust verbindet sich der Trigger mit ansteigender Wartezeit von 1 bis 60 Sekunden neu. Nachgearbeitet werden Nachrichten, die noch im überwachten Ordner verfügbar sind. Eine neu in diesen Ordner verschobene Mail kann ebenfalls einen Eingang auslösen.
 
+> **Engine v2:** Der Erfolgsmodus benötigt eine Rückmeldung von n8n zum Ende der Ausführung. Die [Engine v2](https://github.com/n8n-io/n8n/blob/n8n%403.5.8/packages/cli/src/workflows/triggers/engine-v2-active-triggers.ts) unterstützt diese Rückmeldung in den geprüften Ständen nicht. Die Engine-Auswahl ist unabhängig von der n8n-Hauptversion. Verwende bei einem neuen Workflow mit Engine v2 den Standardmodus. Prüfe bei bestehenden Workflows vor einem Wechsel den letzten bestätigten Stand, da beide Modi ihren Fortschritt getrennt speichern.
+
 ### Wo wird der Fortschritt gespeichert?
 
 - **Standardmodus:** n8n-Workflow-Static-Data halten Konto, Ordner, UIDVALIDITY und die zuletzt ausgegebene UID. Dieser Modus bestätigt die Übergabe, nicht den späteren Geschäftserfolg.
@@ -191,11 +201,14 @@ Direkter Datei- und Umgebungsvariablenzugriff ist mit den n8n-Anforderungen an *
 ```sh
 npm install --global pnpm@11.25.0 --ignore-scripts
 pnpm install --frozen-lockfile --ignore-scripts
+pnpm run check:compat
 pnpm run check
 pnpm run test:package
 pnpm run build:custom
 pnpm pack --pack-destination artifacts/npm
 ```
+
+`pnpm run check:compat` prüft nur die beiden Typversionen. `pnpm run check` führt beide Prüfungen, den Build und die Tests aus. GitHub Actions führt diesen Schritt bei Pull Requests und Änderungen an `main` automatisch aus.
 
 Die Tests benötigen lokale Loopback-Verbindungen und OpenSSL. Sie erzeugen pro Testprozess ein kurzlebiges Zertifikat samt Schlüssel, lesen beide in den Arbeitsspeicher und entfernen die temporären Dateien sofort wieder. Es werden keine Schlüsseldateien mitgeliefert. Auf Windows kann `ICLOUD_TEST_OPENSSL` auf die eigene `openssl.exe` zeigen, etwa aus Git for Windows. Die npm-Dateiauswahl schließt Tests, Quellcode und lokale Arbeitsdateien aus.
 

@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-icloud-imap",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Read, search and move iCloud Mail messages over IMAP, with an IDLE new-mail trigger for n8n.",
   "license": "MIT",
   "keywords": [
@@ -18,13 +18,16 @@
     "dist/**/*.json",
     "dist/**/*.svg",
     "README.md",
+    "README.en.md",
+    "RELEASE-NOTES-0.3.4.md",
     "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "test": "node --test test/*.test.cjs",
     "build:custom": "tsc -p tsconfig.json && node scripts/copy-assets.mjs && node scripts/build-custom.mjs",
-    "check": "tsc -p tsconfig.json && node scripts/copy-assets.mjs && node --test test/*.test.cjs",
+    "check:compat": "tsc -p tsconfig.n8n2.json && tsc -p tsconfig.json --noEmit",
+    "check": "tsc -p tsconfig.n8n2.json && tsc -p tsconfig.json && node scripts/copy-assets.mjs && node --test test/*.test.cjs",
     "prepack": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "test:package": "node scripts/smoke-package.cjs"
   },
@@ -40,8 +43,9 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "@types/node": "^22.19.0",
-    "n8n-workflow": "2.16.0",
+    "@types/node": "22.20.5",
+    "n8n-workflow": "3.5.3",
+    "n8n-workflow-v2": "npm:n8n-workflow@2.50.10",
     "typescript": "~5.9.3"
   },
   "packageManager": "pnpm@11.25.0",
