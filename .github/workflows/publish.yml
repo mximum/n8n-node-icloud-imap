@@ -88,6 +88,6 @@ jobs:
         run: |
           npm install --global npm@11.21.0 --ignore-scripts
           shopt -s nullglob
-          packages=(npm-release/*.tgz)
+          packages=(./npm-release/*.tgz)
           [[ ${#packages[@]} == 1 ]]
           npm stage publish "${packages[0]}" --access public --ignore-scripts
