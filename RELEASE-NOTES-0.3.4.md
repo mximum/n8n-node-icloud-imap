@@ -15,7 +15,7 @@ Wer regelmäßig Ordner abfragt, profitiert besonders von diesem Update. Bisher 
 | Abbruch nach Teilen einer Trefferliste | Abfrage endet beim Fehler | Fortsetzung mit der ersten unvollständig gelesenen UID, sofern der Ordner dieselbe UIDVALIDITY hat |
 | Verschieben und als gelesen markieren | Keine automatische Wiederholung durch den Node | Unverändert |
 | Quoted-Printable | Zwischenstring und JavaScript-Zahlenarray | Ein auf die Eingabelänge begrenzter Bytepuffer |
-| n8n-Schnittstellen | `n8n-workflow` 2.16.0 | Typprüfungen mit 2.50.10 und 3.5.3 bei jedem CI-Build |
+| n8n-Schnittstellen | `n8n-workflow` 2.16.0 | Typprüfungen mit 2.50.9 und 3.5.3 bei jedem CI-Build |
 | Dokumentation | Deutsch | Deutsch und Englisch, beide Anleitungen im Paket |
 
 ## 1. Verhalten bei Verbindungsverlust
@@ -75,10 +75,11 @@ Das Standardlimit für eine vollständige Nachricht bleibt bei 25 MB. Wer aussch
 
 | Referenzstand | Geprüfte Schnittstellen | Prüfumfang |
 | --- | --- | --- |
-| [n8n 2.50.11](https://github.com/n8n-io/n8n/blob/n8n%402.50.11/packages/workflow/package.json) | `n8n-workflow@2.50.10` | TypeScript-Prüfung aller Nodes und der Credential |
+| [n8n 2.50.10](https://github.com/n8n-io/n8n/blob/n8n%402.50.10/packages/workflow/package.json) | `n8n-workflow@2.50.9` | Automatische TypeScript-Prüfung beider Nodes und der Credential |
+| [n8n 2.50.11](https://github.com/n8n-io/n8n/blob/n8n%402.50.11/packages/workflow/package.json) | `n8n-workflow@2.50.10` | Zusätzliche lokale Typprüfung am 14. Dezember 2026 |
 | [n8n 3.5.8](https://github.com/n8n-io/n8n/blob/n8n%403.5.8/packages/workflow/package.json) | `n8n-workflow@3.5.3` | TypeScript-Prüfung und Build |
 
-Die Versionsnummer von `n8n-workflow` kann von der zugehörigen n8n-Version abweichen. Beide Entwicklungspakete sind im Lockfile festgelegt. Zwei Tests kontrollieren zusätzlich, welche Typdatei der Compiler tatsächlich lädt. Die bestehende GitHub Action ruft `pnpm run check` auf und prüft dadurch bei Pull Requests und Änderungen an `main` beide Stände. Mit `pnpm run check:compat` lassen sich die Typprüfungen einzeln vom Testlauf ausführen.
+Die Versionsnummer von `n8n-workflow` kann von der zugehörigen n8n-Version abweichen. Für die automatische Prüfung sind 2.50.9 und 3.5.3 im Lockfile festgelegt. Die neueren 2.x-Typen und zwei ihrer Abhängigkeiten waren beim Build noch keine 24 Stunden alt. Die Mindestalter-Prüfung von pnpm bleibt aktiv. Zwei Tests kontrollieren zusätzlich, welche Typdatei der Compiler tatsächlich lädt. Die bestehende GitHub Action ruft `pnpm run check` auf und prüft dadurch bei Pull Requests und Änderungen an `main` beide Stände. Mit `pnpm run check:compat` lassen sich die Typprüfungen einzeln vom Testlauf ausführen.
 
 Die Laufzeit verwendet weiterhin ausschließlich mitgelieferte Dateien und eingebaute Node.js-Module. Das Paket benötigt Node.js ab 22. Beachte zusätzlich die Vorgaben deiner n8n-Version. Die Prüfungen decken die genannten Schnittstellen ab. Ein vollständiger Betrieb unter jeder 2.x- oder 3.x-Version wurde nicht getestet.
 
@@ -120,12 +121,12 @@ Im Standardmodus bleibt der Fortschritt in den statischen Workflow-Daten. Der Er
 
 ### Rückkehr zu 0.3.3
 
-Pausiere die betroffenen Workflows. Installiere die vorherige Paketversion über die Paketverwaltung erneut oder spiele die gesicherte Custom-Runtime zurück. Prüfe den bestätigten Fortschritt vor der Reaktivierung. Das Checkpoint-Format ist unverändert. Ein älterer Stand kann zu Wiederholungen führen. Ein Rollback des Codes macht bereits verschobene Mails oder gesetzte Gelesen-Markierungen nicht rückgängig.
+Pausiere die betroffenen Workflows. Deinstalliere bei der Community-Variante das Paket über die Paketverwaltung und installiere gezielt `n8n-nodes-icloud-imap@0.3.3`. Spiele bei der Custom-Variante stattdessen die gesicherte Runtime zurück. Prüfe den bestätigten Fortschritt vor der Reaktivierung. Das Checkpoint-Format ist unverändert. Ein älterer Stand kann zu Wiederholungen führen. Ein Rollback des Codes macht bereits verschobene Mails oder gesetzte Gelesen-Markierungen nicht rückgängig.
 
 ## 5. Qualitätssicherung
 
 Lokal liefen **133 Tests** erfolgreich, ohne übersprungene Tests. Die 15 neuen Tests decken unter anderem den Abbruch einer laufenden TLS-Verbindung, UIDVALIDITY-Wechsel, Filter, den Umgang mit Binärdaten, die Begrenzung auf einen zweiten Versuch, das Speicherverhalten und die beiden Typauflösungen ab. Frühere Tests prüfen weiterhin unter anderem IMAP-Antworten, sichere Verschiebungen, Checkpoints und doppelte Trigger-Auslösungen.
 
-Geprüft wurden synthetische Nachrichten und lokale TLS-Testserver. Es gab keinen Zugriff auf ein echtes iCloud-Postfach und keinen vollständigen Test in einer laufenden n8n-Instanz. Die Regressionstests ersetzen keinen unabhängigen Sicherheitsaudit. Das Paket bleibt ein experimenteller, unverifizierter Community-Node für selbst gehostetes n8n.
+Geprüft wurden synthetische Nachrichten und lokale TLS-Testserver. Es gab keinen Zugriff auf ein echtes iCloud-Postfach und keinen vollständigen Test in einer laufenden n8n-Instanz. Die Regressionstests ersetzen kein unabhängiges Sicherheitsaudit. Das Paket bleibt ein experimenteller, unverifizierter Community-Node für selbst gehostetes n8n.
 
 [Probleme melden](https://github.com/mximum/n8n-node-icloud-imap/issues) · [Lizenz](LICENSE)

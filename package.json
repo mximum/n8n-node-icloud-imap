@@ -45,7 +45,7 @@
   "devDependencies": {
     "@types/node": "22.20.5",
     "n8n-workflow": "3.5.3",
-    "n8n-workflow-v2": "npm:n8n-workflow@2.50.10",
+    "n8n-workflow-v2": "npm:n8n-workflow@2.50.9",
     "typescript": "~5.9.3"
   },
   "packageManager": "pnpm@11.25.0",

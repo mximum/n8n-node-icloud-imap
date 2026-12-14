@@ -42,7 +42,7 @@ Unterstützt werden alle äußeren Nachrichtenheader, Text und HTML, Anhangsmeta
 - iCloud Mail und ein [app-spezifisches Passwort](https://support.apple.com/en-us/102654).
 - Ausgehende TLS-Verbindungen zu `imap.mail.me.com:993`. Host, Port und TLS sind im Node festgelegt.
 
-Ab Paketversion 0.3.4 prüft der Build beide Schnittstellen von `n8n-workflow` in den Versionen 2.50.10 und 3.5.3. Diese Pakete werden ausschließlich bei der Entwicklung benötigt. Die Typprüfungen und lokalen IMAP-Tests decken keinen vollständigen Betrieb mit n8n und iCloud ab.
+Ab Paketversion 0.3.4 prüft der Build beide Schnittstellen von `n8n-workflow` in den Versionen 2.50.9 und 3.5.3. Diese Pakete werden ausschließlich bei der Entwicklung benötigt. Die Typprüfungen und lokalen IMAP-Tests decken keinen vollständigen Betrieb mit n8n und iCloud ab.
 
 ## Installation
 

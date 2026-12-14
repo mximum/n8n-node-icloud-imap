@@ -15,8 +15,8 @@ importers:
         specifier: 3.5.3
         version: 3.5.3(debug@4.4.3)(zod@3.25.76)
       n8n-workflow-v2:
-        specifier: npm:n8n-workflow@2.50.10
-        version: n8n-workflow@2.50.10(debug@4.4.3)(zod@3.25.76)
+        specifier: npm:n8n-workflow@2.50.9
+        version: n8n-workflow@2.50.9(debug@4.4.3)(zod@3.25.76)
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
@@ -68,14 +68,14 @@ packages:
   '@n8n/errors@1.4.0':
     resolution: {integrity: sha512-aWh67kHcZxYEKsDlfiovQMDKqUvWo6D6s1UKGscWv12/hCKolGGsXiryoozmIkJyMh5zyw631O+xsp6ZjEa+rg==}
 
-  '@n8n/expression-runtime@0.41.9':
-    resolution: {integrity: sha512-eLEIvP7tiR+awMNk5MZLtsPqvV36ywvxofkYwQVKa6mNs1nBWUiuq0Z8SlzLByZF77/zdMUoHkQLRDbDy90orQ==}
+  '@n8n/expression-runtime@0.41.8':
+    resolution: {integrity: sha512-CJRV4f7S/GlPhu7TyhNVW00XV7JJXYsf9BMJl2yNF3eZB5mQBf+R3Ml6N9SrBKi4oyXMxaLtXKeYyEVs5D9spw==}
 
   '@n8n/expression-runtime@1.5.3':
     resolution: {integrity: sha512-JH6c+BTXv5EFtvB7kOoAuFtob/bWIOm+HYyVF5McUDl+hlF6PXe9Bu7RBtIgUSFXpCACODki4cRhOEUzNTxeSA==}
 
-  '@n8n/tournament@1.17.3':
-    resolution: {integrity: sha512-6CDM2aAyIZ+ZMXnvpnsiZ1IOL0YmxefuLKG1altcjFVx2u6ZTZQACNjoC3YchSCDEzkY2rjaXt3Q5d3ZNtLw4g==}
+  '@n8n/tournament@1.17.2':
+    resolution: {integrity: sha512-0nNs1FBQSr4bIolsyfzVijKy/49FfEKnsLe60h+NQln7iANS/+sUTVmfQDjjEgh1F2KupO2VmEFTRQ2rrt4K2Q==}
 
   '@n8n/tournament@2.5.1':
     resolution: {integrity: sha512-Jf/swihzuBLRPq8jdDyUgI9lJw3r/DV1dz6KhXuQYIJTXf4aNjz3c5vvzDrGD5b/DBMY8WQ0eJP5owk7j60KOg==}
@@ -380,8 +380,8 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  n8n-workflow@2.50.10:
-    resolution: {integrity: sha512-9Q0uRIVs2/yapbeQ04dKYimFZfHE2Ys2N7tldnvBvhVLGpywKClwwWFtIaKwq0cpAzk3ulSdxW0CsTU4aL1xhw==}
+  n8n-workflow@2.50.9:
+    resolution: {integrity: sha512-iAuYKeWeO0X/Xf8tXhWayQqXCtJi8yLeQ3pWEOr98qpL7cXdTIc7X5nmiAnH9WQeHfvIzR243GQ7BOijjp/r4Q==}
     peerDependencies:
       zod: 3.25.76
 
@@ -601,11 +601,11 @@ snapshots:
     dependencies:
       callsites: 3.1.0
 
-  '@n8n/expression-runtime@0.41.9':
+  '@n8n/expression-runtime@0.41.8':
     dependencies:
       '@jitl/quickjs-wasmfile-release-sync': 0.32.0
       '@n8n/errors': 0.17.0
-      '@n8n/tournament': 1.17.3
+      '@n8n/tournament': 1.17.2
       '@n8n/utils': 1.57.1
       isolated-vm: 7.0.3
       jmespath: 0.16.0
@@ -637,7 +637,7 @@ snapshots:
       transliteration: 2.3.5
       zod: 3.25.76
 
-  '@n8n/tournament@1.17.3':
+  '@n8n/tournament@1.17.2':
     dependencies:
       ast-types: 0.16.1
       esprima-next: 5.8.4
@@ -957,13 +957,13 @@ snapshots:
 
   ms@2.1.3: {}
 
-  n8n-workflow@2.50.10(debug@4.4.3)(zod@3.25.76):
+  n8n-workflow@2.50.9(debug@4.4.3)(zod@3.25.76):
     dependencies:
       '@codemirror/autocomplete': 6.20.0
       '@n8n/constants': 0.46.0
       '@n8n/errors': 0.17.0
-      '@n8n/expression-runtime': 0.41.9
-      '@n8n/tournament': 1.17.3
+      '@n8n/expression-runtime': 0.41.8
+      '@n8n/tournament': 1.17.2
       '@n8n/utils': 1.57.1
       ast-types: 0.16.1
       axios: 1.20.0(debug@4.4.3)

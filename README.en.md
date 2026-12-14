@@ -167,7 +167,7 @@ pnpm run build:custom
 pnpm pack --pack-destination artifacts/npm
 ```
 
-Run `pnpm run check:compat` for just the type checks. The full `check` command compiles against `n8n-workflow` 2.50.10 and 3.5.3, builds the project and runs the tests. These checks cover pinned interfaces and local behavior. Test your own n8n deployment and iCloud account separately.
+Run `pnpm run check:compat` for just the type checks. The full `check` command compiles against `n8n-workflow` 2.50.9 and 3.5.3, builds the project and runs the tests. These checks cover pinned interfaces and local behavior. Test your own n8n deployment and iCloud account separately.
 
 The source examples under `examples/` use custom node types. Examples in the npm archive under `dist/examples/` use community package types. All examples omit credentials and start with move nodes disabled. Select your account and destination before enabling them.
 
