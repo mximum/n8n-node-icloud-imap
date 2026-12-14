@@ -70,6 +70,33 @@ for (const inbox of [[], [3, 9]]) {
   });
 }
 
+test('Get Many resumes the same UID list after a TLS drop without repeating completed reads', async (t) => {
+  let connections = 0;
+  const server = await fixture(t, {
+    inbox: [2, 4, 6],
+    onConnection: () => { if (++connections === 2) server.arrive(); },
+    dropCommand: (command, args) => connections === 1 && command === 'UID' && args.startsWith('FETCH 4 '),
+  });
+  const [items] = await new ICloudMail().execute.call(context({ limit: 3 }));
+  assert.equal(connections, 2);
+  assert.deepEqual(items.map(item => item.json.uid), [6, 4, 2]);
+  assert.deepEqual(items.map(item => item.pairedItem.item), [0, 0, 0]);
+  assert.equal(server.commands.filter(line => line.includes('UID SEARCH')).length, 1);
+  assert.equal(server.commands.filter(line => line.includes('UID FETCH 6 ')).length, 2); // metadata + header
+  assert.equal(server.commands.filter(line => line.includes('EXAMINE')).length, 2);
+});
+
+test('reconnected Get refuses to fetch a reused UID from a new mailbox generation', async (t) => {
+  let connections = 0;
+  const server = await fixture(t, {
+    onConnection: () => connections++, validity: () => connections,
+    dropCommand: (command, args) => connections === 1 && command === 'UID' && args.startsWith('FETCH '),
+  });
+  await assert.rejects(new ICloudMail().execute.call(context({ operation: 'get', uid: 1 })), /UIDVALIDITY changed/);
+  assert.equal(connections, 2);
+  assert.equal(server.commands.filter(line => line.includes('UID FETCH')).length, 1);
+});
+
 test('Get reuses one TLS connection and mailbox selection for 10 input items', async (t) => {
   let connections = 0;
   const server = await fixture(t, { onConnection: () => connections++ });

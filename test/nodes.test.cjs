@@ -107,7 +107,7 @@ test('a failed move is not replayed when the next input item reconnects', async 
     client.messageMove = async (...args) => {
       if (clients.length === 1) {
         client.calls.push(['failedMove', ...args]);
-        throw new Error('Connection lost after MOVE; outcome unknown');
+        throw Object.assign(new Error('Connection lost after MOVE; outcome unknown'), { code: 'ECONNRESET' });
       }
       return move(...args);
     };
@@ -220,6 +220,115 @@ test('valid headers remain available when body MIME parsing fails in trigger mod
   assert.deepEqual(result.json.headers['list-id'], ['<news.example.com>']);
   assert.equal(result.json.parseError.code, 'MIME_INVALID');
 });
+
+test('List Mailboxes handles a greeting timeout once, then reuses the replacement connection', async () => {
+  const { ImapConnectionError } = require('../dist/nodes/ICloudMail/native/client');
+  const clients = [];
+  imap.createClient = () => {
+    const client = new FakeClient(); clients.push(client);
+    if (clients.length === 1) client.connect = async () => { throw new ImapConnectionError('IMAP server greeting timed out.'); };
+    return client;
+  };
+  const ctx = context({ operation: 'listMailboxes' });
+  ctx.getInputData = () => [{ json: {} }, { json: {} }];
+  const [items] = await new ICloudMail().execute.call(ctx);
+  assert.deepEqual(items.map(item => item.pairedItem.item), [0, 0, 1, 1]);
+  assert.equal(clients.length, 2);
+  assert.ok(clients.every(client => !client.usable));
+});
+
+test('Get allows only one retry and Continue On Fail keeps the next input independent', async () => {
+  let connections = 0;
+  imap.createClient = () => {
+    const client = new FakeClient();
+    if (++connections <= 2) client.fetchOne = async () => { throw Object.assign(new Error('reset'), { code: 'ECONNRESET' }); };
+    return client;
+  };
+  const ctx = context({ operation: 'get', uid: 1, mailbox: 'INBOX' });
+  ctx.getInputData = () => [{ json: {} }, { json: {} }];
+  ctx.continueOnFail = () => true;
+  const [items] = await new ICloudMail().execute.call(ctx);
+  assert.equal(connections, 3);
+  assert.deepEqual(items.map(item => item.pairedItem.item), [0, 1]);
+  assert.equal(items[0].json.error, 'reset');
+  assert.equal(items[1].json.uid, 1);
+});
+
+test('Get Many keeps filters and evaluates expressions once when SEARCH loses its connection', async () => {
+  const queries = [];
+  let expressions = 0;
+  imap.createClient = () => {
+    const client = new FakeClient();
+    client.searchWithFallback = async query => {
+      queries.push(query);
+      if (queries.length === 1) throw Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' });
+      return [2, 1];
+    };
+    return client;
+  };
+  const ctx = context({ operation: 'getMany', limit: 1, mailbox: 'INBOX' });
+  const param = ctx.getNodeParameter;
+  ctx.getNodeParameter = (name, ...args) => name === 'filters' ? { subject: String(++expressions) } : param(name, ...args);
+  const [items] = await new ICloudMail().execute.call(ctx);
+  assert.deepEqual(queries, Array(2).fill({ deleted: false, subject: '1' }));
+  assert.equal(expressions, 1);
+  assert.deepEqual(items.map(item => item.json.uid), [2]);
+});
+
+test('completed binary data is not prepared twice after an interrupted Get Many', async () => {
+  let connections = 0;
+  imap.createClient = () => {
+    const client = new FakeClient([1, 2]);
+    client.source = Buffer.from('Content-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=file.bin\r\n\r\nx');
+    const fetch = client.fetchOne.bind(client);
+    if (++connections === 1) client.fetchOne = async (uid, ...args) => {
+      if (uid === 1) throw Object.assign(new Error('reset'), { code: 'ECONNRESET' });
+      return fetch(uid, ...args);
+    };
+    return client;
+  };
+  const ctx = context({ operation: 'getMany', limit: 2, mailbox: 'INBOX', options: { downloadAttachments: true } });
+  let stored = 0;
+  ctx.helpers.prepareBinaryData = async () => ({ data: String(++stored) });
+  const [items] = await new ICloudMail().execute.call(ctx);
+  assert.equal(connections, 2);
+  assert.equal(stored, 2);
+  assert.deepEqual(items.map(item => [item.json.uid, item.binary.attachment_0.data]), [[2, '1'], [1, '2']]);
+});
+
+test('cancelled execution never opens a replacement connection', async () => {
+  let attempts = 0;
+  imap.createClient = () => {
+    const client = new FakeClient(); attempts++;
+    client.list = async () => { throw Object.assign(new Error('reset'), { code: 'ECONNRESET' }); };
+    return client;
+  };
+  const ctx = context({ operation: 'listMailboxes' });
+  ctx.getExecutionCancelSignal = () => AbortSignal.abort();
+  await assert.rejects(new ICloudMail().execute.call(ctx), /abort/i);
+  assert.equal(attempts, 1);
+});
+
+for (const scenario of ['authentication', 'certificate', 'markAsRead', 'binary']) {
+  test('no IMAP reconnect for ' + scenario + ' errors', async () => {
+    const { ImapAuthenticationError } = require('../dist/nodes/ICloudMail/native/client');
+    let attempts = 0;
+    const reset = async () => { throw Object.assign(new Error('reset'), { code: 'ECONNRESET' }); };
+    imap.createClient = () => {
+      const client = new FakeClient(); attempts++;
+      if (scenario === 'authentication') client.connect = async () => { throw new ImapAuthenticationError('rejected'); };
+      if (scenario === 'certificate') client.connect = async () => { throw Object.assign(new Error('expired'), { code: 'CERT_HAS_EXPIRED' }); };
+      if (scenario === 'markAsRead') client.messageFlagsAdd = reset;
+      if (scenario === 'binary') client.source = Buffer.from('Content-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=file.bin\r\n\r\nx');
+      return client;
+    };
+    const ctx = context({ operation: 'get', mailbox: 'INBOX', uid: 1,
+      options: { markAsRead: scenario === 'markAsRead', downloadAttachments: scenario === 'binary' } });
+    ctx.helpers.prepareBinaryData = reset;
+    await assert.rejects(new ICloudMail().execute.call(ctx), /rejected|expired|reset/);
+    assert.equal(attempts, 1);
+  });
+}
 
 test('MIME attachments become n8n binary data', async () => {
   const client = new FakeClient();

@@ -38,6 +38,7 @@ async function startServer(options = {}) {
         commands.push(line.replace(/AUTHENTICATE PLAIN.*/, 'AUTHENTICATE PLAIN [test credential]').replace(/LOGIN .*/, 'LOGIN [test credential]'));
         if (line === 'DONE') { ok(idleTag, 'IDLE done'); idleTag = undefined; continue; }
         const [tag, raw, ...rest] = line.split(' '); const command = raw?.toUpperCase(); const args = rest.join(' ');
+        if (options.dropCommand?.(command, args)) { socket.destroy(); return; }
         if (command === 'CAPABILITY') { socket.write(`* CAPABILITY ${caps}\r\n`); ok(tag); }
         else if (command === 'AUTHENTICATE' && args === 'PLAIN') { authTag = tag; socket.write('+ authenticate\r\n'); }
         else if (command === 'AUTHENTICATE' || command === 'LOGIN') {
@@ -53,7 +54,7 @@ async function startServer(options = {}) {
           ok(tag);
         } else if (command === 'SELECT' || command === 'EXAMINE') {
           socket.selected = true;
-          socket.write(`* FLAGS (\\Seen \\Deleted)\r\n* ${inbox.length} EXISTS\r\n* OK [UIDVALIDITY 123] valid\r\n`);
+          socket.write(`* FLAGS (\\Seen \\Deleted)\r\n* ${inbox.length} EXISTS\r\n* OK [UIDVALIDITY ${options.validity?.() ?? 123}] valid\r\n`);
           if (!options.omitUidNext) socket.write(`* OK [UIDNEXT ${options.reportedUidNext ?? uidNext}] next\r\n`);
           ok(tag, `[${command === 'EXAMINE' ? 'READ-ONLY' : 'READ-WRITE'}] selected`);
         } else if (command === 'UID' && args.toUpperCase().startsWith('SEARCH ')) {

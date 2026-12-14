@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "n8n-workflow": ["./node_modules/n8n-workflow-v2"]
+    }
+  }
+}

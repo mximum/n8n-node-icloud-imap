@@ -87,7 +87,7 @@ test('two registrations of one workflow/node over TLS leave one emitting IDLE li
   const uid = server.arrive(); await until(() => contexts[1].emitted.length === 1); await delay(75);
   assert.equal(contexts[0].emitted.length,0);
   assert.equal(contexts[1].emitted[0][0][0].json.uid,uid);
-  assert.equal(contexts[1].emitted[0][0][0].json.triggerInfo.version,'0.3.3');
+  assert.equal(contexts[1].emitted[0][0][0].json.triggerInfo.version,require('../package.json').version);
   assert.ok(contexts.every(ctx => ctx.errors.length === 0));
 });
 

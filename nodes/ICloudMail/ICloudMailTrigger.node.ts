@@ -235,7 +235,7 @@ export class ICloudMailTrigger implements INodeType {
           if (stopped || active !== client) return;
           checkValidity();
           if (message && options.includeDiagnostics) message.json.triggerInfo = {
-            version: '0.3.3', sessionId, processId: process.pid,
+            version: '0.3.4', sessionId, processId: process.pid,
             workflowId: workflowId ?? '', nodeId: nodeId ?? '', mode: manual ? 'manual' : 'production',
           };
           if (recovery && position) {
